@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arcade Word Scramble (Big Font Edition)</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { 
+            margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; 
+            display: flex; justify-content: center; align-items: center;
+            background: #ffffff; font-family: sans-serif; position: fixed;
+            color: #333;
+        }
+        
+        .game-container { 
+            width: 100%; height: 100%; padding: 2vh;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+            background: #ffffff;
+        }
+
+        /* Screens management */
+        .screen { display: none; width: 100%; max-width: 500px; flex-direction: column; align-items: center; }
+        .active { display: flex; }
+
+        h1, h2 { font-size: 4vh; margin: 0 0 1vh 0; color: #1a73e8; }
+        .subtitle { font-size: 2.2vh; color: #5f6368; margin-bottom: 2vh; font-weight: bold; }
+        
+        /* 4 Rows x 3 Tags Word List Grid - Expanded Layout */
+        .word-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 1.2vh;
+            width: 95%;
+            margin-bottom: 3vh;
+        }
+        
+        .word-tag {
+            background: #ffffff;
+            border: 2px solid #dadce0;
+            border-radius: 12px;
+            padding: 1.8vh 0.5vw;
+            font-size: 2.6vh; /* Way bigger text for high readability */
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .leaderboard {
+            background: #f8f9fa; padding: 2vh; border-radius: 15px;
+            width: 95%; margin-top: 2vh; border: 2px solid #e8f0fe;
+        }
+        .leaderboard-title { font-weight: bold; color: #e67e22; margin-bottom: 1vh; font-size: 2.2vh; }
+        .score-row { display: flex; justify-content: space-between; width: 100%; font-size: 2vh; margin: 0.5vh 0; color: #5f6368; }
+
+        input { 
+            width: 90%; max-width: 400px; padding: 2vh; font-size: 3vh; 
+            border: 2px solid #dadce0; border-radius: 12px; text-align: center; outline: none; 
+            margin-bottom: 2vh; background: #ffffff; color: #333;
+        }
+        input:focus { border-color: #1a73e8; }
+        input:disabled { border-color: #d93025; background: #fce8e6; }
+
+        button { 
+            width: 95%; max-width: 450px; padding: 2vh; font-size: 3vh; 
+            background: #1a73e8; color: #ffffff; border: none; border-radius: 12px; 
+            cursor: pointer; font-weight: bold; transition: 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        button:hover { background: #1557b0; }
+        button:disabled { background: #dadce0; color: #9aa0a6; cursor: not-allowed; box-shadow: none; }
+
+        /* Countdown Style */
+        #countdown-text { font-size: 15vh; font-weight: bold; color: #e67e22; animation: pulse 1s infinite; }
+
+        /* Game Panel Styles */
+        .header-stats { display: flex; width: 100%; justify-content: space-between; margin-bottom: 2vh; font-size: 2.5vh; font-weight: bold; }
+        .timer-box { color: #d93025; }
+        .score-box { color: #1e8e3e; }
+        .high-score-box { color: #e67e22; }
+
+        .scrambled-word { 
+            font-size: 8vh; font-weight: bold; letter-spacing: 5px; color: #202124; background: #e8f0fe; 
+            padding: 3vh; border-radius: 15px; margin: 1vh 0; width: 95%; max-width: 500px;
+        }
+        
+        #message { height: 4vh; margin-top: 2vh; font-weight: bold; font-size: 3vh; }
+
+        @keyframes pulse {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    
+    <!-- SCREEN 1: STUDY BOARD & LEADERBOARD -->
+    <div id="start-screen" class="screen active">
+        <h1>🔠 Month Scramble</h1>
+        <div class="subtitle">Study the words before you start! 🔍</div>
+        
+        <!-- Updated Word Grid (4 rows x 3 columns) -->
+        <div class="word-grid">
+            <div class="word-tag">January</div>
+            <div class="word-tag">February</div>
+            <div class="word-tag">March</div>
+            <div class="word-tag">April</div>
+            <div class="word-tag">May</div>
+            <div class="word-tag">June</div>
+            <div class="word-tag">July</div>
+            <div class="word-tag">August</div>
+            <div class="word-tag">September</div>
+            <div class="word-tag">October</div>
+            <div class="word-tag">November</div>
+            <div class="word-tag">December</div>
+        </div>
+
+        <button onclick="startCountdownPhase()">START GAME</button>
+        
+        <div class="leaderboard">
+            <div class="leaderboard-title">🏆 TOP 3 RECORDS</div>
+            <div id="leaderboard-content"></div>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: 3-2-1 COUNTDOWN -->
+    <div id="countdown-screen" class="screen">
+        <div id="countdown-text">3</div>
+    </div>
+
+    <!-- SCREEN 3: ACTUAL GAMEPLAY -->
+    <div id="game-screen" class="screen">
+        <div class="header-stats">
+            <div class="timer-box">⏳ <span id="timer">3:00</span></div>
+            <div class="score-box">Score: <span id="score">0</span></div>
+            <div class="high-score-box">Best: <span id="highScore">0</span></div>
+        </div>
+        
+        <div id="displayWord" class="scrambled-word">...</div>
+        <input type="text" id="userInput" placeholder="Case Sensitive!" autocomplete="off">
+        <button id="submitBtn" onclick="checkResult()">SUBMIT</button>
+        <div id="message"></div>
+    </div>
+</div>
+
+<script>
+    const wordList = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    
+    let secretWord = "";
+    let previousWord = "";
+    let currentScore = 0;
+    let timerInterval;
+    let gameTimeLeft = 180; 
+
+    function updateLeaderboardUI() {
+        let records = JSON.parse(localStorage.getItem("scrambleTop3DateEdition")) || [];
+        let html = "";
+        for(let i = 0; i < 3; i++) {
+            let dateStr = records[i] ? records[i].date : "---";
+            let score = records[i] ? records[i].score : "0";
+            html += `<div class="score-row"><span>${i+1}. Date: ${dateStr}</span><span style="color:#e67e22; font-weight:bold;">${score} pts</span></div>`;
+        }
+        document.getElementById("leaderboard-content").innerHTML = html;
+    }
+
+    function startCountdownPhase() {
+        switchScreen("countdown-screen");
+        
+        let count = 3;
+        let countText = document.getElementById("countdown-text");
+        countText.innerText = count;
+        
+        let interval = setInterval(() => {
+            count--;
+            if (count > 0) {
+                countText.innerText = count;
+            } else if (count === 0) {
+                countText.innerText = "GO!";
+            } else {
+                clearInterval(interval);
+                startGameplay();
+            }
+        }, 1000);
+    }
+
+    function startGameplay() {
+        switchScreen("game-screen");
+        currentScore = 0;
+        gameTimeLeft = 180;
+        previousWord = "";
+        document.getElementById("score").innerText = currentScore;
+        
+        let savedHighScore = JSON.parse(localStorage.getItem("scrambleTop3DateEdition")) || [];
+        let highest = savedHighScore[0] ? savedHighScore[0].score : 0;
+        document.getElementById("highScore").innerText = highest;
+        
+        initGame();
+        startTimer();
+    }
+
+    function initGame() {
+        let availableWords = wordList.filter(w => w !== previousWord);
+        secretWord = availableWords[Math.floor(Math.random() * availableWords.length)];
+        previousWord = secretWord; 
+
+        let scrambled = secretWord.split('').sort(() => Math.random() - 0.5).join('');
+        if (scrambled === secretWord) return initGame(); 
+        
+        document.getElementById("displayWord").innerText = scrambled;
+        
+        let inputField = document.getElementById("userInput");
+        inputField.disabled = false;
+        inputField.value = "";
+        inputField.focus();
+        
+        document.getElementById("submitBtn").disabled = false;
+        document.getElementById("message").innerText = "";
+    }
+
+    function checkResult() {
+        let guess = document.getElementById("userInput").value.trim();
+        let msg = document.getElementById("message");
+        let inputField = document.getElementById("userInput");
+        let submitBtn = document.getElementById("submitBtn");
+
+        if (guess === secretWord) {
+            currentScore++;
+            document.getElementById("score").innerText = currentScore;
+            msg.innerText = "Correct! 🎉";
+            msg.style.color = "#1e8e3e"; 
+            
+            let records = JSON.parse(localStorage.getItem("scrambleTop3DateEdition")) || [];
+            let currentHighest = records[0] ? records[0].score : 0;
+            if (currentScore > currentHighest) {
+                document.getElementById("highScore").innerText = currentScore;
+            }
+
+            setTimeout(initGame, 1000);
+        } else {
+            inputField.disabled = true;
+            submitBtn.disabled = true;
+            msg.innerText = `🛑: ${secretWord}`;
+            msg.style.color = "#d93025"; 
+            
+            setTimeout(initGame, 2000); 
+        }
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            gameTimeLeft--;
+            
+            let minutes = Math.floor(gameTimeLeft / 60);
+            let seconds = gameTimeLeft % 60;
+            document.getElementById("timer").innerText = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            
+            if (gameTimeLeft <= 0) {
+                clearInterval(timerInterval);
+                endGame();
+            }
+        }, 1000);
+    }
+
+    function endGame() {
+        let today = new Date();
+        let mm = String(today.getMonth() + 1).padStart(2, '0');
+        let dd = String(today.getDate()).padStart(2, '0');
+        let formattedDate = `${mm}/${dd}`;
+
+        alert(`Time's up! Your final score is ${currentScore}. Saving record for ${formattedDate}.`);
+        
+        let records = JSON.parse(localStorage.getItem("scrambleTop3DateEdition")) || [];
+        records.push({ date: formattedDate, score: currentScore });
+        
+        records.sort((a, b) => b.score - a.score);
+        records = records.slice(0, 3);
+        
+        localStorage.setItem("scrambleTop3DateEdition", JSON.stringify(records));
+        
+        updateLeaderboardUI();
+        switchScreen("start-screen");
+    }
+
+    function switchScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    document.getElementById("userInput").addEventListener("keypress", (e) => {
+        if (e.key === "Enter" && !document.getElementById("submitBtn").disabled) {
+            checkResult();
+        }
+    });
+
+    updateLeaderboardUI();
+</script>
+</body>
+</html>
